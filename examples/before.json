@@ -1,0 +1,91 @@
+{
+  "total_count": 3,
+  "jobs": [
+    {
+      "name": "Lint",
+      "run_id": 201,
+      "run_attempt": 1,
+      "conclusion": "success",
+      "started_at": "2026-02-01T12:00:00Z",
+      "completed_at": "2026-02-01T12:00:16Z",
+      "steps": [
+        {
+          "name": "Checkout",
+          "number": 1,
+          "conclusion": "success",
+          "started_at": "2026-02-01T12:00:00Z",
+          "completed_at": "2026-02-01T12:00:04Z"
+        },
+        {
+          "name": "Check formatting",
+          "number": 2,
+          "conclusion": "success",
+          "started_at": "2026-02-01T12:00:04Z",
+          "completed_at": "2026-02-01T12:00:16Z"
+        }
+      ]
+    },
+    {
+      "name": "Test (Linux)",
+      "run_id": 201,
+      "run_attempt": 1,
+      "conclusion": "success",
+      "started_at": "2026-02-01T12:00:00Z",
+      "completed_at": "2026-02-01T12:01:00Z",
+      "steps": [
+        {
+          "name": "Checkout",
+          "number": 1,
+          "conclusion": "success",
+          "started_at": "2026-02-01T12:00:00Z",
+          "completed_at": "2026-02-01T12:00:04Z"
+        },
+        {
+          "name": "Install",
+          "number": 2,
+          "conclusion": "success",
+          "started_at": "2026-02-01T12:00:04Z",
+          "completed_at": "2026-02-01T12:00:12Z"
+        },
+        {
+          "name": "Unit tests",
+          "number": 3,
+          "conclusion": "success",
+          "started_at": "2026-02-01T12:00:12Z",
+          "completed_at": "2026-02-01T12:01:00Z"
+        }
+      ]
+    },
+    {
+      "name": "Test (macOS)",
+      "run_id": 201,
+      "run_attempt": 1,
+      "conclusion": "success",
+      "started_at": "2026-02-01T12:00:02Z",
+      "completed_at": "2026-02-01T12:01:04Z",
+      "steps": [
+        {
+          "name": "Checkout",
+          "number": 1,
+          "conclusion": "success",
+          "started_at": "2026-02-01T12:00:02Z",
+          "completed_at": "2026-02-01T12:00:06Z"
+        },
+        {
+          "name": "Install",
+          "number": 2,
+          "conclusion": "success",
+          "started_at": "2026-02-01T12:00:06Z",
+          "completed_at": "2026-02-01T12:00:21Z"
+        },
+        {
+          "name": "Unit tests",
+          "number": 3,
+          "conclusion": "success",
+          "started_at": "2026-02-01T12:00:21Z",
+          "completed_at": "2026-02-01T12:01:04Z"
+        }
+      ]
+    }
+  ]
+}

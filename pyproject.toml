@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stepdelta"
+version = "0.1.0"
+description = "Compare GitHub Actions job and step timings from local JSON exports."
+requires-python = ">=3.10"
+readme = "README.md"
+license = {file = "LICENSE"}
+dependencies = []
+
+[project.scripts]
+stepdelta = "stepdelta.__main__:main"
+
+[tool.setuptools]
+packages = ["stepdelta"]

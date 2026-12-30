@@ -1,0 +1,139 @@
+{
+  "total_count": 5,
+  "jobs": [
+    {
+      "name": "Lint",
+      "run_id": 202,
+      "run_attempt": 1,
+      "conclusion": "success",
+      "started_at": "2026-02-02T12:00:00Z",
+      "completed_at": "2026-02-02T12:00:13Z",
+      "steps": [
+        {
+          "name": "Checkout",
+          "number": 1,
+          "conclusion": "success",
+          "started_at": "2026-02-02T12:00:00Z",
+          "completed_at": "2026-02-02T12:00:04Z"
+        },
+        {
+          "name": "Check formatting",
+          "number": 2,
+          "conclusion": "success",
+          "started_at": "2026-02-02T12:00:04Z",
+          "completed_at": "2026-02-02T12:00:13Z"
+        }
+      ]
+    },
+    {
+      "name": "Test (Linux)",
+      "run_id": 202,
+      "run_attempt": 1,
+      "conclusion": "failure",
+      "started_at": "2026-02-02T12:00:00Z",
+      "completed_at": "2026-02-02T12:00:24Z",
+      "steps": [
+        {
+          "name": "Checkout",
+          "number": 1,
+          "conclusion": "success",
+          "started_at": "2026-02-02T12:00:00Z",
+          "completed_at": "2026-02-02T12:00:04Z"
+        },
+        {
+          "name": "Install",
+          "number": 2,
+          "conclusion": "success",
+          "started_at": "2026-02-02T12:00:04Z",
+          "completed_at": "2026-02-02T12:00:12Z"
+        },
+        {
+          "name": "Unit tests",
+          "number": 3,
+          "conclusion": "failure",
+          "started_at": "2026-02-02T12:00:12Z",
+          "completed_at": "2026-02-02T12:00:24Z"
+        }
+      ]
+    },
+    {
+      "name": "Test (Linux)",
+      "run_id": 202,
+      "run_attempt": 2,
+      "conclusion": "success",
+      "started_at": "2026-02-02T12:00:30Z",
+      "completed_at": "2026-02-02T12:02:00Z",
+      "steps": [
+        {
+          "name": "Checkout",
+          "number": 1,
+          "conclusion": "success",
+          "started_at": "2026-02-02T12:00:30Z",
+          "completed_at": "2026-02-02T12:00:34Z"
+        },
+        {
+          "name": "Install",
+          "number": 2,
+          "conclusion": "success",
+          "started_at": "2026-02-02T12:00:34Z",
+          "completed_at": "2026-02-02T12:01:12Z"
+        },
+        {
+          "name": "Unit tests",
+          "number": 3,
+          "conclusion": "success",
+          "started_at": "2026-02-02T12:01:12Z",
+          "completed_at": "2026-02-02T12:02:00Z"
+        }
+      ]
+    },
+    {
+      "name": "Test (macOS)",
+      "run_id": 202,
+      "run_attempt": 1,
+      "conclusion": "success",
+      "started_at": "2026-02-02T12:00:02Z",
+      "completed_at": "2026-02-02T12:01:03Z",
+      "steps": [
+        {
+          "name": "Checkout",
+          "number": 1,
+          "conclusion": "success",
+          "started_at": "2026-02-02T12:00:02Z",
+          "completed_at": "2026-02-02T12:00:06Z"
+        },
+        {
+          "name": "Install",
+          "number": 2,
+          "conclusion": "success",
+          "started_at": "2026-02-02T12:00:06Z",
+          "completed_at": "2026-02-02T12:00:21Z"
+        },
+        {
+          "name": "Unit tests",
+          "number": 3,
+          "conclusion": "success",
+          "started_at": "2026-02-02T12:00:21Z",
+          "completed_at": "2026-02-02T12:01:03Z"
+        }
+      ]
+    },
+    {
+      "name": "Docs",
+      "run_id": 202,
+      "run_attempt": 1,
+      "conclusion": "success",
+      "started_at": "2026-02-02T12:00:05Z",
+      "completed_at": "2026-02-02T12:00:22Z",
+      "steps": [
+        {
+          "name": "Build site",
+          "number": 1,
+          "conclusion": "success",
+          "started_at": "2026-02-02T12:00:05Z",
+          "completed_at": "2026-02-02T12:00:22Z"
+        }
+      ]
+    }
+  ]
+}
