@@ -34,3 +34,7 @@ jobs:
           python -m pip install --no-deps .
           stepdelta --version
           stepdelta examples/before.json examples/after.json -f json
+      - name: Check the single-file command without site packages
+        run: |
+          python -I -S scripts/build_zipapp.py dist/stepdelta.pyz
+          python -I -S dist/stepdelta.pyz examples/before.json examples/after.json -f markdown

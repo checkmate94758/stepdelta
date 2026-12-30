@@ -1,10 +1,10 @@
 """Run the CLI as an external consumer would."""
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ["examples/before.json", "examples/after.json"]

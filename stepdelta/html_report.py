@@ -1,8 +1,7 @@
 """Render a Stepdelta comparison without network calls, scripts or dependencies."""
 
-from html import escape
 import math
-
+from html import escape
 
 _STYLE = """
 :root{color-scheme:light;--ink:#132f3b;--soft:#496170;--line:#d7e2e5;
@@ -88,7 +87,7 @@ def _text(value: str) -> str:
     return f"<bdi>{escape(cleaned)}</bdi>"
 
 
-def _duration(seconds: float | None, signed: bool = False) -> str:
+def _duration_text(seconds: float | None, signed: bool = False) -> str:
     if seconds is None:
         return "—"
     if not math.isfinite(seconds):
@@ -96,11 +95,15 @@ def _duration(seconds: float | None, signed: bool = False) -> str:
     prefix = "−" if seconds < 0 else "+" if signed and seconds > 0 else ""
     amount = abs(seconds)
     if 0 < amount < 0.001:
-        return f"{prefix}&lt;1ms"
+        return f"{prefix}<1ms"
     if amount < 1 and amount:
         return f"{prefix}{amount * 1000:.0f}ms"
     value = f"{amount:,.3f}".rstrip("0").rstrip(".")
     return f"{prefix}{value}s"
+
+
+def _duration(seconds: float | None, signed: bool = False) -> str:
+    return escape(_duration_text(seconds, signed))
 
 
 def _change(delta: float | None) -> str:
@@ -190,7 +193,7 @@ def render_html(report: dict) -> str:
     for label in ("baseline", "current"):
         for job in report[label].get("earlier_attempts", ()):
             warnings.append(f'{label.title()} · {job["name"]} · attempt {job["attempt"]} '
-                            f'({job["result"]}, {_duration(job["seconds"])}) '
+                            f'({job["result"]}, {_duration_text(job["seconds"])}) '
                             f'→ final result {job["final_result"]}')
     criteria = ""
     if limits := report.get("thresholds"):
@@ -227,4 +230,4 @@ def render_html(report: dict) -> str:
 {details or '<p>No jobs or steps to compare.</p>'}
 <footer><span>Stepdelta · Local report</span><a href="#top">Back to top ↑</a></footer>
 </main></body></html>
-"""
+""".replace("##[", "&#35;&#35;[")

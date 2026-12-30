@@ -1,10 +1,34 @@
 # Stepdelta
 
-Find slower GitHub Actions steps and avoid counting the same work twice after a partial rerun.
+**Why did my GitHub Actions workflow slow down?** Compare two runs to find slower jobs and steps, separate elapsed time from parallel job time and avoid counting successful jobs twice after a partial rerun.
 
-Compare **two local JSON exports** with Python 3.10+. The comparison reads no credentials and makes no network calls. No runtime dependencies, GitHub App, or workflow changes required.
+Use two public run URLs or two local JSON exports. Stepdelta requires Python 3.10 or newer and has no runtime dependencies.
 
-## Try it in 30 seconds
+## Compare two public runs
+
+[Download stepdelta.pyz](https://github.com/checkmate94758/stepdelta/releases/download/v0.2.0/stepdelta.pyz) or [check the release and checksums](https://github.com/checkmate94758/stepdelta/releases/tag/v0.2.0). No installation or login is needed. On Windows, use `py` in place of `python3`.
+
+Copy two **run overview** links for the same workflow in the same public repository. Put the baseline first. This example compares an [earlier test run](https://github.com/checkmate94758/stepdelta/actions/runs/52750816415) with the [next run](https://github.com/checkmate94758/stepdelta/actions/runs/52751061054) while both are available.
+
+```sh
+python3 stepdelta.pyz --public https://github.com/checkmate94758/stepdelta/actions/runs/52750816415 https://github.com/checkmate94758/stepdelta/actions/runs/52751061054 -f html > report.html
+```
+
+Open `report.html` locally. For those two original runs the elapsed span was 23 seconds both times. Summed job time changed from 47 to 49 seconds. Drop `-f html > report.html` to read the result in your terminal.
+
+Only `--public` contacts GitHub. It sends the two public repository and run identifiers to `api.github.com`, without credentials. It reads [workflow metadata](https://docs.github.com/en/rest/actions/workflow-runs#get-a-workflow-run) and [all pages of job timings](https://docs.github.com/en/rest/actions/workflow-jobs#list-jobs-for-a-workflow-run). No logs or artifacts are downloaded. Supply completed runs with URLs that end in `/actions/runs/ID`. Job links, attempt links, query strings and redirects are rejected.
+
+Public comparisons require at least four requests. [GitHub’s anonymous limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) apply across a shared IP address. The client limits each run to 2,500 job records, each response to 8 MiB and both runs to 32 MiB combined. For rate limits, expired runs or private projects, use existing local exports.
+
+## Compare two local files offline
+
+```sh
+python3 stepdelta.pyz before.json after.json
+```
+
+Without `--public`, Stepdelta reads local exports and makes no network calls. For a quick synthetic example, download [before.json](https://raw.githubusercontent.com/checkmate94758/stepdelta/v0.2.0/examples/before.json) and [after.json](https://raw.githubusercontent.com/checkmate94758/stepdelta/v0.2.0/examples/after.json) or follow the source instructions below.
+
+## Try the offline example from source
 
 Clone the repository once, or download the source and open the extracted folder.
 
@@ -34,7 +58,7 @@ The Linux job failed after 24 seconds. Its retry began 6 seconds after the last 
 
 **Why do eight records count as five jobs?** The second attempt lists three successful jobs again with new IDs but their original timestamps. Adding all eight records gives 296 job-seconds. Stepdelta excludes the 91 seconds already counted for lint, macOS and docs, leaving 205 job-seconds and one actual retry.
 
-## Compare your runs
+## Export runs with GitHub CLI
 
 Use [GitHub CLI](https://cli.github.com/manual/gh_run_view) to export two runs from the same workflow. Run these commands from the Stepdelta folder. Set the repository and numeric run IDs to your own values.
 
@@ -56,7 +80,7 @@ gh api --paginate --slurp "repos/$repo/actions/runs/$after/jobs?filter=all&per_p
 python3 -m stepdelta exports/base.json exports/head.json -f markdown
 ```
 
-Only the export commands contact GitHub. You can also bring existing exports or pipe one file through stdin using `-`. Review job names, step names and run metadata before sharing anything. The HTML report is standalone and script-free.
+In this offline workflow only the export commands contact GitHub. You can also bring existing exports or pipe one file through stdin using `-`. Review job names, step names and run metadata before sharing anything. The HTML report is standalone and script-free.
 
 ## Output and exit codes
 
@@ -75,7 +99,7 @@ python3 -m stepdelta examples/before.json examples/after.json --check --seconds 
 
 This example exits **1** because the install step increased by 30s and 375%. A comparison without an alert exits **0**. Invalid inputs and options exit **2**. Without `--check`, a valid report exits **0** even if a step got slower.
 
-Only unambiguous matches with two successful results, available times, a positive increase and **both** thresholds met can be flagged. For a zero baseline the seconds limit alone applies to positive increases. Workflow failures appear separately. A performance check cannot replace checking the actual workflow result.
+Only unambiguous matches with two successful results, available times, a positive increase and **both** thresholds met can be flagged. For a zero baseline the seconds limit alone applies to positive increases. Workflow failures appear separately. A performance check cannot replace checking the actual workflow result. Large matrices can exceed GitHub’s job summary size limit. Save an HTML or JSON report in that case.
 
 ## Reading the numbers
 
@@ -102,4 +126,4 @@ Run `python3 -m unittest discover -s tests -v` from this directory. To install t
 
 Bug reports are welcome. Include a small synthetic before/after pair, Python version, expected result and actual result. Keep private workflow exports out of issues and commits.
 
-[MIT license](LICENSE)
+[Release notes and maintenance](CHANGELOG.md) · [MIT license](LICENSE)

@@ -1,0 +1,3 @@
+include CHANGELOG.md scripts/build_zipapp.py
+recursive-include examples *.json *.md
+recursive-include tests *.py

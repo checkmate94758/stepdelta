@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "stepdelta"
-version = "0.1.1"
-description = "Compare GitHub Actions job and step timings from local JSON exports."
+version = "0.2.0"
+description = "Compare GitHub Actions job and step timings from offline exports or two public run URLs."
 requires-python = ">=3.10"
 readme = "README.md"
 license = "MIT"
@@ -21,3 +21,14 @@ stepdelta = "stepdelta.__main__:main"
 
 [tool.setuptools]
 packages = ["stepdelta"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["stepdelta"]

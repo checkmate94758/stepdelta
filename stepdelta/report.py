@@ -1,17 +1,24 @@
 """Render readable, deterministic console and GitHub Markdown reports."""
 import html
+import re
 import unicodedata
 
 
 def _clean(value: str) -> str:
-    return "".join(c if unicodedata.category(c) not in {"Cc", "Cf", "Cs"} else " "
-                   for c in value).strip()
+    return "".join(c if c.isprintable() else " " for c in value).strip()
+
+
+def _width(value: str) -> int:
+    """Approximate terminal columns, including CJK and combining accents."""
+    return sum(2 if unicodedata.east_asian_width(c) in ("W", "F") else 1
+               for c in value if not unicodedata.combining(c))
 
 
 def _cell(value: str) -> str:
     # Render arbitrary labels as literal text, even in Markdown table cells.
-    escaped = html.escape(_clean(value))
-    return "".join(f"&#{ord(c)};" if c in "\\|`*_[]~!@" else c for c in escaped)
+    escaped = "".join(f"&#{ord(c)};" if c in "\\|`*_[]~!@#:$" else html.escape(c)
+                      for c in _clean(value))
+    return re.sub(r"(?i)\b(www)\.", r"\1&#46;", escaped)
 
 
 def _seconds(value, delta=False):
@@ -33,6 +40,8 @@ def _summary(side):
 
 def _cells(row):
     name = row["job"] if row["kind"] == "job" else f'{row["job"]} / {row["name"]}'
+    if row["kind"] == "step" and (" / " in row["job"] or " / " in row["name"]):
+        name = f'Job {row["job"]!r} / Step {row["name"]!r}'
     was, now = row["before_result"], row["after_result"]
     status = now if was == now else f'{was or "—"} → {now or "—"}'
     if row["status"] != "matched":
@@ -71,13 +80,16 @@ def render_table(report, *, markdown=False):
             lines.extend("| " + " | ".join(map(_cell, row)) + " |" for row in cells)
             lines.insert(len(lines) - len(rows), "| --- | ---: | ---: | ---: | --- |")
         else:
-            widths = [max(len(_clean(s)) for s in column) for column in zip(*cells)]
-            for row in cells:
-                lines.append("  ".join(_clean(s).rjust(w) if i in (1, 2, 3)
-                                       else _clean(s).ljust(w)
-                                       for i, (w, s) in enumerate(zip(widths, row))).rstrip())
+            clean = [tuple(map(_clean, row)) for row in cells]
+            widths = [max(map(_width, column)) for column in zip(*clean, strict=True)]
+            for row in clean:
+                padded = []
+                for i, (width, text) in enumerate(zip(widths, row, strict=True)):
+                    gap = " " * (width - _width(text))
+                    padded.append(gap + text if i in (1, 2, 3) else text + gap)
+                lines.append("  ".join(padded).rstrip())
     if report["warnings"]:
         lines.append("")
         for warning in report["warnings"]:
             lines.append(bullet + "Note: " + (_cell(warning) if markdown else _clean(warning)))
-    return "\n".join(lines)
+    return "\n".join(lines).replace("##[", "# #[")

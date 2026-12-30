@@ -1,7 +1,7 @@
 """Offline HTML report contracts."""
 
-from html.parser import HTMLParser
 import unittest
+from html.parser import HTMLParser
 
 from stepdelta.html_report import render_html
 
@@ -30,6 +30,16 @@ class OfflineCheck(HTMLParser):
 
 
 class HtmlReportTests(unittest.TestCase):
+    def test_submillisecond_attempts_are_escaped_once(self):
+        data = comparison()
+        data["current"]["earlier_attempts"] = [
+            dict(name="Compile", attempt=1, seconds=0.0003, result="failure",
+                 final_result="success")
+        ]
+        page = render_html(data)
+        self.assertIn("&lt;1ms", page)
+        self.assertNotIn("&amp;lt;1ms", page)
+
     def test_report_contains_both_totals_and_sorted_changes(self):
         data = comparison()
         page = render_html(data)

@@ -4,13 +4,12 @@ from math import fsum, isfinite
 
 from .parse import Job, Step
 
-
 _COPY_OUTCOMES = {"success", "failure", "neutral", "timed_out", "cancelled"}
 
 
 def _indexed(items: list[Job] | tuple[Step, ...]):
     """Group repeated labels by occurrence, without conflating suffix-like names."""
-    counts = Counter()
+    counts: Counter[str] = Counter()
     result = {}
     for item in items:
         counts[item.name] += 1
@@ -25,18 +24,18 @@ def _separate_copies(group: list[Job]):
         if (job.run_id and job.job_id and job.runner_id and job.attempt and job.created
                 and job.start and job.end and job.conclusion in _COPY_OUTCOMES):
             key = (job.run_id, job.runner_id, job.start, job.end, job.conclusion, job.steps)
-            candidates[key].append(job)
+            candidates[key].append((job.attempt, job.job_id, job.created))
 
-    carried_ids = set()
-    for matches in candidates.values():
-        if (len(matches) < 2 or len({j.attempt for j in matches}) != len(matches)
-                or len({j.job_id for j in matches}) != len(matches)):
+    carried_ids: set[int] = set()
+    for (_, _, start, end, _, _), matches in candidates.items():
+        if (len(matches) < 2 or len({attempt for attempt, _, _ in matches}) != len(matches)
+                or len({job_id for _, job_id, _ in matches}) != len(matches)):
             continue
-        first, *later = sorted(matches, key=lambda j: j.attempt)
+        (_, _, first_created), *later = sorted(matches)
         # The original existed before execution. Every copy was created after
         # that exact execution finished. Matching names or IDs alone won't do.
-        if first.created <= first.start and all(j.created > j.end for j in later):
-            carried_ids.update(j.job_id for j in later)
+        if first_created <= start and all(created > end for _, _, created in later):
+            carried_ids.update(job_id for _, job_id, _ in later)
 
     kept = [j for j in group if j.job_id not in carried_ids]
     carried = [j for j in group if j.job_id in carried_ids]
@@ -65,8 +64,8 @@ def _summarize(jobs: list[Job], label: str, warnings: list[str]):
     carried = []
     uncertain = set()
     for name, group in groups.items():
-        attempts = {job.attempt for job in group}
-        if None not in attempts and max(attempts) > len(attempts):
+        attempts = {job.attempt for job in group if job.attempt is not None}
+        if all(job.attempt is not None for job in group) and max(attempts) > len(attempts):
             gaps = True
         group, copies, suspect = _separate_copies(group)
         executions.extend(group)
@@ -76,7 +75,8 @@ def _summarize(jobs: list[Job], label: str, warnings: list[str]):
         attempts = {job.attempt for job in group}
         if len(attempts) > 1 and None not in attempts:
             if len(attempts) != len(group):
-                raise ValueError(f"{label} has ambiguous duplicate jobs across attempts: {name!r}")
+                raise ValueError(f"{label} has ambiguous duplicate jobs across attempts. "
+                                 "Include matrix values in job names.")
             final = max(group, key=lambda j: j.attempt)
             latest.append(final)
             for job in sorted(group, key=lambda j: j.attempt):
@@ -137,7 +137,7 @@ def compare(baseline: list[Job], current: list[Job], *,
     """Flag slower, successful pairs meeting both thresholds."""
     if not all(isfinite(x) and x >= 0 for x in (seconds, percent)):
         raise ValueError("thresholds must be finite and non-negative")
-    warnings = []
+    warnings: list[str] = []
     left, uncertain_left, a = _summarize(baseline, "Baseline", warnings)
     right, uncertain_right, b = _summarize(current, "Current", warnings)
     uncertain = uncertain_left | uncertain_right

@@ -6,7 +6,6 @@ from stepdelta.compare import compare
 from stepdelta.parse import Job, Step
 from stepdelta.report import render_table
 
-
 EPOCH = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
 
