@@ -8,32 +8,29 @@ _STYLE = """
 :root{color-scheme:light;--ink:#132f3b;--soft:#496170;--line:#d7e2e5;
  --old:#718697;--new:#00766f;--bad:#a43b1e;--good:#006b55}
 *{box-sizing:border-box}
-body{margin:0;background:#f6f9fa;color:var(--ink);font:15px/1.45 system-ui,sans-serif;
+body{margin:0;background:white;color:var(--ink);font:15px/1.45 system-ui,sans-serif;
  font-variant-numeric:tabular-nums}
 main{max-width:1100px;margin:auto;padding:28px 4% 42px;box-sizing:content-box}
 header,nav,.headline,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 header{padding-bottom:16px;border-bottom:1px solid var(--line)}
-header strong{font-weight:790;letter-spacing:-.05em;font-size:21px}
-header strong:before{content:"";display:inline-block;width:21px;height:15px;margin-right:9px;
- background:linear-gradient(to right,var(--old) 62%,transparent 62%) top left/100% 38% no-repeat,
- linear-gradient(var(--new),var(--new)) bottom left/100% 38% no-repeat}
+header strong{font-weight:600;font-size:16px}
 a{color:var(--good);text-decoration:underline;text-underline-offset:3px}
 a:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
 h1,h2,p,dl,dd{margin:0}
-h1{font-size:clamp(26px,4vw,36px);letter-spacing:-.045em;line-height:1.2}
+h1{font-size:clamp(26px,4vw,36px);letter-spacing:-.025em;line-height:1.2}
 h2{font-size:22px;letter-spacing:-.035em}
 .headline{padding:25px 0 16px}
 .muted,small,footer{font-size:13px;color:var(--soft);font-weight:450}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);background:white;
- border:1px solid var(--line);border-radius:10px}
+ border:1px solid var(--line);border-radius:4px}
 .stats div{padding:18px 22px}
 .stats div+div{border-left:1px solid var(--line)}
 dt{font-size:14px;font-weight:650;color:var(--soft)}
-dd{font-size:clamp(22px,3vw,32px);letter-spacing:-.045em;font-weight:700}
+dd{font-size:clamp(22px,3vw,32px);letter-spacing:-.025em;font-weight:700}
 dd span{font-size:15px;letter-spacing:normal;margin-left:10px;white-space:nowrap}
 .up,.failed{color:var(--bad)}
 .down{color:var(--good)}
-aside{background:#fff6de;border-left:4px solid #b97415;padding:12px 18px;
+aside{background:#fafafa;border-left:2px solid #b97415;padding:12px 15px;
  margin-top:16px;overflow-wrap:anywhere}
 ul{margin:6px 0 0;padding-left:20px}
 section{margin-top:26px;scroll-margin:16px}
