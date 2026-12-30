@@ -1,4 +1,4 @@
-"""Synthetic jobs with independent creation, start, and completion times."""
+"""Check start intervals with synthetic jobs and two trimmed public runs."""
 import html
 import io
 import json
@@ -32,6 +32,25 @@ def event(name, attempt, seconds):
 
 
 class StartDelayTests(unittest.TestCase):
+    def test_queue_examples_separate_start_delay_from_unassigned_cancellation(self):
+        examples = Path(__file__).resolve().parents[1] / "examples"
+        output = io.StringIO()
+        with redirect_stdout(output):
+            status = main([str(examples / "queue-before.json"),
+                           str(examples / "queue-after.json"), "--check", "-f", "json"])
+        self.assertEqual(status, 0)
+        report = json.loads(output.getvalue())
+        before, after = report["baseline"], report["current"]
+        self.assertEqual((before["span"], after["span"]), (315, 901))
+        self.assertEqual((before["job_seconds"], after["job_seconds"]), (95, 92))
+        self.assertEqual((before["timed"], after["timed"]), (5, 4))
+        mac = "Python 3.14 on macos-latest"
+        self.assertEqual(before["start_delays"][0], event(mac, 1, 302))
+        self.assertEqual(after["unassigned_cancellations"], [event(mac, 1, 901)])
+        self.assertNotIn(mac, [item["name"] for item in after["start_delays"]])
+        row = next(row for row in report["rows"] if row["name"] == mac)
+        self.assertEqual((row["before"], row["after"], row["delta"]), (15, None, None))
+
     def test_unassigned_cancellation_keeps_the_span_and_the_matched_job(self):
         before = parse_jobs([job("Build", 0, 2, 12)])
         for extra in ({}, {"runner_name": ""}, {"runner_name": None}):

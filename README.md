@@ -4,9 +4,23 @@
 
 Use two public run URLs or two local JSON exports. Stepdelta requires Python 3.10 or newer and has no runtime dependencies.
 
+## Try a real example offline
+
+One macOS job waited **901 seconds** before cancellation. The four jobs that ran took **92 seconds** combined. [See the report](examples/start-delays.md) or reproduce the job totals from the saved timings.
+
+[Download the source ZIP](https://github.com/checkmate94758/stepdelta/archive/refs/heads/main.zip), unzip it and open a terminal in the folder containing this README. On Windows use `py` in place of `python3`.
+
+```sh
+python3 -m stepdelta examples/queue-before.json examples/queue-after.json
+```
+
+No installation or login is needed. The small files keep the job timings and omit individual steps. For a step-by-step comparison, try the [rerun example](#try-the-offline-example-from-source).
+
+[Report an unexpected result or setup problem](https://github.com/checkmate94758/stepdelta/issues/new?template=report.md) with public run links or a small synthetic example. Keep private exports and logs off GitHub.
+
 ## Compare two public runs
 
-[Download stepdelta.pyz](https://github.com/checkmate94758/stepdelta/releases/download/v0.2.1/stepdelta.pyz) or [check the release and checksums](https://github.com/checkmate94758/stepdelta/releases/tag/v0.2.1). No installation or login is needed. On Windows, use `py` in place of `python3`.
+[Download stepdelta.pyz](https://github.com/checkmate94758/stepdelta/releases/download/v0.2.1/stepdelta.pyz) or [check the release and checksums](https://github.com/checkmate94758/stepdelta/releases/tag/v0.2.1). If you already have the source, replace `python3 stepdelta.pyz` with `python3 -m stepdelta`.
 
 Copy two **run overview** links for the same workflow in the same public repository. Put the baseline first. This example compares an [earlier test run](https://github.com/checkmate94758/stepdelta/actions/runs/52750816415) with the [next run](https://github.com/checkmate94758/stepdelta/actions/runs/52751061054) while both are available.
 
@@ -22,7 +36,7 @@ Public comparisons require at least four requests. [GitHub’s anonymous limits]
 
 ## Was the job slow or waiting to start?
 
-In [two real CI runs](examples/start-delays.md), a macOS job first took 302 seconds to start and 15 seconds to run. The next one was cancelled after 901 seconds with no runner or steps recorded. Stepdelta keeps that interval in the elapsed span and shows **92 seconds** of job time for the four other jobs. Adding up every timestamp pair would give 993 seconds.
+In the [offline example](examples/start-delays.md), the first macOS job took 302 seconds to start and 15 seconds to run. Its replacement never got a runner. Adding up every timestamp pair would give 993 job-seconds. Stepdelta counts the cancelled interval toward the elapsed span only.
 
 Use `--public` or the REST export below for start delays. The report shows the longest observed creation-to-start gap for each run. Scheduling, approvals and other workflow rules can contribute. These gaps do not trigger `--check`.
 
@@ -36,7 +50,7 @@ Without `--public`, Stepdelta reads local exports and makes no network calls. Fo
 
 ## Try the offline example from source
 
-Clone the repository once, or download the source and open the extracted folder.
+Use the same folder as the offline example above. If you prefer Git, clone the repository once.
 
 ```sh
 git clone https://github.com/checkmate94758/stepdelta.git
@@ -130,7 +144,5 @@ In JSON, `records` counts input rows. `carried_over` and `carried_seconds` descr
 ## Development
 
 Run `python3 -m unittest discover -s tests -v` from this directory. To install the optional command in a virtual environment, use `python3 -m pip install .` and then `stepdelta --help`. Installation may download build tools. Running from the source folder needs only Python.
-
-Bug reports are welcome. Include a small synthetic before/after pair, Python version, expected result and actual result. Keep private workflow exports out of issues and commits.
 
 [Release notes and maintenance](CHANGELOG.md) · [MIT license](LICENSE)

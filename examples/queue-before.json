@@ -1,0 +1,55 @@
+{
+  "total_count": 5,
+  "jobs": [
+    {
+      "name": "Packaging and GitHub Action",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-30T12:54:18Z",
+      "started_at": "2026-12-30T12:54:24Z",
+      "completed_at": "2026-12-30T12:54:44Z",
+      "runner_id": 1
+    },
+    {
+      "name": "Python 3.14 on macos-latest",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-30T12:54:18Z",
+      "started_at": "2026-12-30T12:59:20Z",
+      "completed_at": "2026-12-30T12:59:35Z",
+      "runner_id": 2
+    },
+    {
+      "name": "Python 3.13 on windows-latest",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-12-30T12:54:18Z",
+      "started_at": "2026-12-30T12:54:20Z",
+      "completed_at": "2026-12-30T12:54:48Z",
+      "runner_id": 3
+    },
+    {
+      "name": "Python 3.10 on ubuntu-latest",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-30T12:54:18Z",
+      "started_at": "2026-12-30T12:54:24Z",
+      "completed_at": "2026-12-30T12:54:40Z",
+      "runner_id": 4
+    },
+    {
+      "name": "Python 3.15 on ubuntu-latest",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-30T12:54:18Z",
+      "started_at": "2026-12-30T12:54:24Z",
+      "completed_at": "2026-12-30T12:54:40Z",
+      "runner_id": 5
+    }
+  ]
+}

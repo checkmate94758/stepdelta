@@ -19,13 +19,25 @@ A straight sum would add 901 seconds to the other four jobs (18 + 21 + 35 + 18 s
 
 ## Repeat the comparison
 
-Run this from a source checkout while GitHub retains the runs. Use `python3 stepdelta.pyz` in place of `python3 -m stepdelta` for the standalone download.
+From the repository root, use the saved [first run](queue-before.json) and [second run](queue-after.json). They work offline even if the links to GitHub Actions expire.
+
+```sh
+python3 -m stepdelta examples/queue-before.json examples/queue-after.json
+```
+
+These files preserve job names, timestamps and outcomes. Positive runner IDs are placeholders. We left out step details for executed jobs, so a warning about missing step details is expected. The cancelled job keeps its original `runner_id: 0` and `steps: []`. An explicitly empty list shows that GitHub recorded no steps. If you remove that field, Stepdelta lacks enough evidence to exclude the interval and the sum becomes 993 seconds.
+
+Using the standalone download? Save [queue-before.json](https://raw.githubusercontent.com/checkmate94758/stepdelta/main/examples/queue-before.json) and [queue-after.json](https://raw.githubusercontent.com/checkmate94758/stepdelta/main/examples/queue-after.json) alongside `stepdelta.pyz` and run `python3 stepdelta.pyz queue-before.json queue-after.json`.
+
+## Check the original runs
+
+While GitHub retains the runs, use the following command for full step details. For the standalone download, replace `python3 -m stepdelta` with `python3 stepdelta.pyz`.
 
 ```sh
 python3 -m stepdelta --public https://github.com/checkmate94758/wheelscope/actions/runs/52754185753 https://github.com/checkmate94758/wheelscope/actions/runs/52754475038
 ```
 
-For a permanent offline check, the [regression tests](../tests/test_start_delays.py) use short, synthetic intervals. No rule depends on a specific runner label or a 15-minute timeout.
+The [regression tests](../tests/test_start_delays.py) cover the saved example and short synthetic intervals. No rule depends on a specific runner label or a 15-minute timeout.
 
 ## What the data can show
 
