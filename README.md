@@ -1,12 +1,19 @@
 # Stepdelta
 
-Find which GitHub Actions step got slower, how much time reruns consumed, and why the wall clock tells a different story from the sum of job durations.
+Find slower GitHub Actions steps and avoid counting the same work twice after a partial rerun.
 
 Compare **two local JSON exports** with Python 3.10+. The comparison reads no credentials and makes no network calls. No runtime dependencies, GitHub App, or workflow changes required.
 
 ## Try it in 30 seconds
 
-From this folder, run the bundled synthetic example.
+Clone the repository once, or download the source and open the extracted folder.
+
+```sh
+git clone https://github.com/checkmate94758/stepdelta.git
+cd stepdelta
+```
+
+Run the bundled synthetic example offline.
 
 ```sh
 python3 -m stepdelta examples/before.json examples/after.json
@@ -17,13 +24,15 @@ Open `report.html` in a browser or see the [sample Markdown report](examples/rep
 
 | What changed in the example | Before | After | Difference |
 | --- | ---: | ---: | ---: |
-| Span from first job start to last finish | 64s | 120s | +56s |
+| Span from first job start to last finish | 64s | 159s | +95s |
 | Summed job time including reruns | 138s | 205s | +67s |
 | Linux tests, final attempt | 60s | 90s | +30s |
 | ↳ Install dependencies | 8s | 38s | +30s |
 | ↳ Run unit tests | 48s | 48s | 0s |
 
-The first Linux attempt failed after 24 seconds. Its replacement started 6 seconds later. That replacement spent 30 extra seconds installing dependencies. The unit tests took exactly as long as before. The new 17-second docs build overlapped other work.
+The Linux job failed after 24 seconds. Its retry began 6 seconds after the last job of the first attempt finished. Installing dependencies took 30 extra seconds. The unit tests took exactly as long as before.
+
+**Why do eight records count as five jobs?** The second attempt lists three successful jobs again with new IDs but their original timestamps. Adding all eight records gives 296 job-seconds. Stepdelta excludes the 91 seconds already counted for lint, macOS and docs, leaving 205 job-seconds and one actual retry.
 
 ## Compare your runs
 
@@ -66,16 +75,26 @@ python3 -m stepdelta examples/before.json examples/after.json --check --seconds 
 
 This example exits **1** because the install step increased by 30s and 375%. A comparison without an alert exits **0**. Invalid inputs and options exit **2**. Without `--check`, a valid report exits **0** even if a step got slower.
 
-Only matching rows with two successful results, available times, a positive increase and **both** thresholds met can be flagged. For a zero baseline the seconds limit alone applies to positive increases. Workflow failures appear separately. A performance check cannot replace checking the actual workflow result.
+Only unambiguous matches with two successful results, available times, a positive increase and **both** thresholds met can be flagged. For a zero baseline the seconds limit alone applies to positive increases. Workflow failures appear separately. A performance check cannot replace checking the actual workflow result.
 
 ## Reading the numbers
 
 - **Elapsed span** runs from the first timed job start to the last timed job finish, including gaps. Initial queue time is outside this window.
 - **Summed job time** counts concurrent jobs separately and includes earlier attempts present in the export. Neither metric calculates billing or a dependency critical path.
-- **Job and step rows** compare the last observed attempt for each job name. Keep matrix values in names. Exact names match across runs, with repeated names paired by occurrence. A rename appears as an addition and a removal. Duplicates across distinct attempts can make matching ambiguous, in which case the tool stops.
-- **Reruns** count observed extra attempts of same-name jobs. Without attempt numbers or with gaps, the total is unknown. The failed count covers final job failures, timeouts and startup failures. A successful retry can hide an earlier failure in that count, so review the earlier attempts section.
+- **Job and step rows** compare the last observed execution for each job name. Keep matrix values in names. A rename appears as an addition and a removal. Repeated names are shown in input order, marked uncertain and excluded from alerts. This also applies to steps under a repeated job name. If duplicate names still prevent matching across attempts, the tool stops.
+- **Reruns** count extra non-skipped attempts of same-name jobs after excluding carried-over records. Without attempt numbers, with gaps or with uncertain timing evidence, the count is unknown. The failed count covers final job failures, timeouts and startup failures. Check earlier attempts for failures hidden by a successful retry.
 - **Missing times** stay unknown. Timed totals exclude skipped and untimed jobs. Check warnings before comparing partial runs. For dependable results use finished runs with the same matrix and similar runner conditions.
-- **Input** can be a JSON object containing a jobs array, a flat job array or a list of REST pages. Empty runs, mixed known run IDs within one file, short pages relative to total_count and reversed timestamps produce errors. Keep exports separate for each run.
+- **Input** can be a JSON object containing a jobs array, a flat job array or a list of REST pages. Empty runs, mixed known run IDs within one file, duplicate job IDs, missing pages relative to `total_count` and reversed timestamps produce errors. Keep exports separate for each run.
+
+### How partial reruns are counted
+
+[GitHub can keep earlier outputs when only some jobs run again](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs). A later attempt can list an earlier result under a new job ID.
+
+Stepdelta infers a carry-over only within the same run, across distinct attempts and job IDs. It requires the same name, positive runner ID, start, finish, completed outcome and parsed steps. The original record must exist by the start time and each later record must be created **after** that same finish time. These checks use the exported metadata and cannot verify runner activity independently.
+
+If times repeat across attempts or a job appears to start before its record was created but the evidence is incomplete, Stepdelta keeps the times and warns that the sum may be high. The affected rows cannot trigger `--check`. A repeated job ID instead signals an invalid export. Fetch all pages again.
+
+In JSON, `records` counts input rows. `carried_over` and `carried_seconds` describe the excluded records. `jobs`, `timed` and `job_seconds` describe the remaining records. Each comparison row includes an `ambiguous` flag.
 
 ## Development
 

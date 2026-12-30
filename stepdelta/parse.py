@@ -23,6 +23,10 @@ class Step:
 class Job(Step):
     attempt: int | None = None
     steps: tuple[Step, ...] = ()
+    job_id: int | None = None
+    run_id: int | None = None
+    runner_id: int | None = None
+    created: datetime | None = None
 
 
 def _integer(value, field: str, minimum: int) -> int:
@@ -104,14 +108,29 @@ def parse_jobs(data) -> list[Job]:
     """Parse one decoded export, preserving job and step order across pages."""
     jobs = []
     run_id = None
+    seen_ids = set()
     for i, row in enumerate(_records(data)):
         path = f"jobs[{i}]"
         timing = _timing(row, path)
-        if row.get("run_id") is not None:
-            current = _integer(row["run_id"], f"{path}.run_id", 1)
+        job_id = row.get("id")
+        if job_id is None:
+            job_id = row.get("databaseId")
+        if job_id is not None:
+            _integer(job_id, f"{path}.id", 1)
+            if job_id in seen_ids:
+                raise ValueError(f"{path} repeats a job ID. Check for duplicate pages and "
+                                 "export the run again.")
+            seen_ids.add(job_id)
+        current = row.get("run_id")
+        if current is not None:
+            _integer(current, f"{path}.run_id", 1)
             if run_id is not None and current != run_id:
                 raise ValueError(f"{path}.run_id differs from earlier jobs in this export")
             run_id = current
+        runner_id = row.get("runner_id")
+        if runner_id is not None:
+            _integer(runner_id, f"{path}.runner_id", 0)
+        created = _timestamp(row.get("created_at"), f"{path}.created_at")
         attempt = row.get("run_attempt")
         if attempt is not None:
             _integer(attempt, f"{path}.run_attempt", 1)
@@ -124,5 +143,6 @@ def parse_jobs(data) -> list[Job]:
             Step(**_timing(step, f"{path}.steps[{j}]"))
             for j, step in enumerate(steps)
         )
-        jobs.append(Job(**timing, attempt=attempt, steps=parsed))
+        jobs.append(Job(**timing, attempt=attempt, steps=parsed, job_id=job_id,
+                        run_id=current, runner_id=runner_id, created=created))
     return jobs

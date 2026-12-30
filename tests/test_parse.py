@@ -6,6 +6,25 @@ from stepdelta.parse import parse_jobs
 
 
 class ParseJobsTests(unittest.TestCase):
+    def test_detect_repeated_job_ids_in_flat_and_paginated_exports(self):
+        for key in ("databaseId", "id"):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "job ID"):
+                parse_jobs([{"name": "one", key: 13}, {"name": "two", key: 13}])
+        pages = [{"jobs": [{"id": 1, "name": "a"}]},
+                 {"jobs": [{"id": 1, "name": "b", "run_attempt": 2}]}]
+        with self.assertRaisesRegex(ValueError, "job ID"):
+            parse_jobs(pages)
+
+    def test_optional_identity_fields_are_validated(self):
+        for field, value in (("id", False), ("databaseId", "4"), ("id", 0),
+                             ("runner_id", True), ("runner_id", -1), ("created_at", "today")):
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                parse_jobs([{"name": "test", field: value}])
+        first, second = parse_jobs([{"name": "a", "run_id": 12, "runner_id": 0},
+                                    {"name": "b", "runner_id": None}])
+        self.assertEqual(first.run_id, 12)
+        self.assertIsNone(second.run_id)
+
     def test_cli_export_normalizes_offsets_and_keeps_real_zero(self):
         start = "2026-04-03T01:00:00+01:00"
         end = "2026-04-03T00:00:12.25Z"

@@ -47,7 +47,7 @@ tbody tr:hover{background:#edf5f6}
 .times{table-layout:fixed;background:white;border-top:2px solid var(--ink);margin-top:10px}
 .times thead th:first-child{width:39%}
 .times th,.times td{overflow-wrap:anywhere}
-.times th small{display:block}
+.times small{display:block}
 .times td{font-weight:600}
 .bar{margin-top:4px;display:block;background:#e9eef0;height:5px;border-radius:2px}
 .bar i{display:block;height:100%;border-radius:inherit}
@@ -152,6 +152,8 @@ def _row(row: dict, maximum: float) -> str:
     before, after = row["before_result"], row["after_result"]
     result = _result(after) if before == after else f"{_result(before)} → {_result(after)}"
     flag = '<span class="flag">Flagged</span>' if row["flagged"] else ""
+    if row.get("ambiguous"):
+        flag = '<small>Uncertain match</small>'
     change = _change(row["delta"])
     if row["status"] in {"added", "removed"}:
         change = _text(row["status"].capitalize())
@@ -195,8 +197,8 @@ def render_html(report: dict) -> str:
                             f'→ final result {job["final_result"]}')
     criteria = ""
     if limits := report.get("thresholds"):
-        criteria = _text(f'Flagged when both results are successful and the increase '
-                         f'meets both limits ({limits["seconds"]:g}s and {limits["percent"]:g}%).')
+        criteria = _text('Flags require two successful results, an unambiguous match and '
+                         f'an increase of at least {limits["seconds"]:g}s and {limits["percent"]:g}%.')
     if warnings:
         items = "".join(f"<li>{_text(w)}</li>" for w in warnings)
         notes = f"<aside><strong>Check before comparing</strong><ul>{items}</ul></aside>"

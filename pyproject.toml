@@ -1,15 +1,20 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "stepdelta"
-version = "0.1.0"
+version = "0.1.1"
 description = "Compare GitHub Actions job and step timings from local JSON exports."
 requires-python = ">=3.10"
 readme = "README.md"
-license = {file = "LICENSE"}
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = []
+
+[project.urls]
+Repository = "https://github.com/checkmate94758/stepdelta"
+Issues = "https://github.com/checkmate94758/stepdelta/issues"
 
 [project.scripts]
 stepdelta = "stepdelta.__main__:main"

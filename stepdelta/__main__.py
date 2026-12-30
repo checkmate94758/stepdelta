@@ -46,7 +46,7 @@ def main(argv=None):
     parser.add_argument("--percent", type=_limit, default=20,
                         help="Minimum slowdown in percent (default: 20)")
     parser.add_argument("--check", action="store_true",
-                        help="Exit 1 after reporting if any successful pair meets both limits")
+                        help="Exit 1 if an unambiguous successful pair meets both slowdown limits")
     args = parser.parse_args(argv)
     if args.baseline == args.current == "-":
         parser.error("only one input can be stdin")

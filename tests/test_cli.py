@@ -17,6 +17,35 @@ def cli(*args, stdin=""):
 
 
 class CliTests(unittest.TestCase):
+    def test_partial_rerun_example_and_markdown_are_in_sync(self):
+        proc = cli(*DEMO, "-f", "json")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        current = json.loads(proc.stdout)["current"]
+        self.assertEqual((current["records"], current["carried_over"], current["jobs"]),
+                         (8, 3, 5))
+        self.assertEqual((current["job_seconds"], current["carried_seconds"],
+                          current["span"], current["reruns"]), (205, 91, 159, 1))
+        expected = (ROOT / "examples/report.md").read_text(encoding="utf-8")
+        self.assertEqual(cli(*DEMO, "-f", "markdown").stdout, expected)
+        self.assertIn("3 carried-over job records", cli(*DEMO, "-f", "html").stdout)
+
+    def test_check_ignores_slowdowns_with_repeated_job_names(self):
+        repeated = {"name": "Lint", "conclusion": "success",
+                    "started_at": "2026-02-02T12:00:00Z",
+                    "completed_at": "2026-02-02T12:02:00Z"}
+        proc = cli(DEMO[0], "-", "--check", stdin=json.dumps([repeated, repeated]))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("[uncertain]", proc.stdout)
+        self.assertNotIn("[slow]", proc.stdout)
+
+    def test_duplicate_page_fails_before_reporting_a_result(self):
+        page = {"total_count": 2, "jobs": [{"id": 3, "name": "Build"}]}
+        proc = cli(DEMO[0], "-", "--check", stdin=json.dumps([page, page]))
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("duplicate pages", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+        self.assertEqual(proc.stdout, "")
+
     def test_demo_and_output_formats(self):
         for form, snippet in [("text", "+30s"), ("markdown", "/ Install |"),
                               ("html", "Workflow comparison"), ("json", '"job_seconds"')]:

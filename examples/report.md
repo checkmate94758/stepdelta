@@ -1,9 +1,9 @@
 ## Stepdelta
 
 - Baseline  64s span | 138s job time | 3/3 timed | 0 reruns | 0 failed jobs
-- Current   120s span | 205s job time | 5/5 timed | 1 reruns | 0 failed jobs
-- Slow when both limits are met: 10s and 20% on successful pairs
-- Current rerun · Test (Linux) · attempt 1 used 24s (failure → success)
+- Current   159s span | 205s job time | 5/5 timed | 1 rerun | 0 failed jobs
+- Slowdowns require 10s and 20% on unambiguous successful pairs
+- Current · Test (Linux) · earlier attempt 1 used 24s (failure → success)
 
 | Job | Before | After | Change | Result |
 | --- | ---: | ---: | ---: | --- |
@@ -24,4 +24,5 @@
 | Lint / Check formatting | 12s | 9s | -3s | success |
 | Docs / Build site | — | 17s | — | added (success) |
 
+- Note: Current excluded 3 carried-over job records (91s) from job and rerun totals.
 - Note: Current totals include earlier attempts. Rows compare final attempts.

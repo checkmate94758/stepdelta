@@ -25,8 +25,9 @@ def _seconds(value, delta=False):
 
 def _summary(side):
     reruns = "unknown" if side["reruns"] is None else side["reruns"]
+    noun = "rerun" if reruns == 1 else "reruns"
     return (f'{_seconds(side["span"])} span | {_seconds(side["job_seconds"])} job time | '
-            f'{side["timed"]}/{side["jobs"]} timed | {reruns} reruns | '
+            f'{side["timed"]}/{side["jobs"]} timed | {reruns} {noun} | '
             f'{side["failed"]} failed jobs')
 
 
@@ -38,6 +39,8 @@ def _cells(row):
         status = f'{row["status"]} ({now or was})'
     if row["flagged"]:
         status += " [slow]"
+    elif row.get("ambiguous"):
+        status += " [uncertain]"
     return (name, _seconds(row["before"]), _seconds(row["after"]),
             _seconds(row["delta"], True), status)
 
@@ -49,11 +52,11 @@ def render_table(report, *, markdown=False):
     lines = [heading + "Stepdelta", ""]
     for key in ("baseline", "current"):
         lines.append(f"{bullet}{key.title():8}  {_summary(report[key])}")
-    lines.append(f'{bullet}Slow when both limits are met: {limits["seconds"]:g}s and '
-                 f'{limits["percent"]:g}% on successful pairs')
+    lines.append(f'{bullet}Slowdowns require {limits["seconds"]:g}s and '
+                 f'{limits["percent"]:g}% on unambiguous successful pairs')
     for label in ("baseline", "current"):
         for job in report[label]["earlier_attempts"]:
-            note = (f'{label.title()} rerun · {job["name"]} · attempt {job["attempt"]} '
+            note = (f'{label.title()} · {job["name"]} · earlier attempt {job["attempt"]} '
                     f'used {_seconds(job["seconds"])} ({job["result"]} → {job["final_result"]})')
             lines.append(bullet + (_cell(note) if markdown else _clean(note)))
     for kind in ("job", "step"):
