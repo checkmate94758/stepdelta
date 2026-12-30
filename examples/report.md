@@ -3,6 +3,8 @@
 - Baseline  64s span | 138s job time | 3/3 timed | 0 reruns | 0 failed jobs
 - Current   159s span | 205s job time | 5/5 timed | 1 rerun | 0 failed jobs
 - Slowdowns require 10s and 20% on unambiguous successful pairs
+- Current · 7s from creation to start (longest of 5) · Docs · attempt 1
+- Start delays may include scheduling or approvals. They never trigger slowdown alerts.
 - Current · Test (Linux) · earlier attempt 1 used 24s (failure → success)
 
 | Job | Before | After | Change | Result |

@@ -27,6 +27,13 @@ class Job(Step):
     run_id: int | None = None
     runner_id: int | None = None
     created: datetime | None = None
+    unassigned: bool = False
+
+    @property
+    def seconds(self) -> float | None:
+        # A cancelled job can have start and end timestamps even when GitHub
+        # never recorded a runner. Preserve those times for the elapsed span.
+        return None if self.unassigned else super().seconds
 
 
 def _integer(value, field: str, minimum: int) -> int:
@@ -143,6 +150,15 @@ def parse_jobs(data) -> list[Job]:
             Step(**_timing(step, f"{path}.steps[{j}]"))
             for j, step in enumerate(steps)
         )
+        # Require positive evidence for the REST placeholder shape. In
+        # particular, missing runner fields in gh CLI exports are inconclusive.
+        unassigned = (
+            runner_id == 0 and row.get("runner_name") in (None, "")
+            and row.get("status") == "completed" and row.get("conclusion") == "cancelled"
+            and row.get("steps") == [] and created is not None
+            and created == timing["start"] and timing["end"] is not None
+        )
         jobs.append(Job(**timing, attempt=attempt, steps=parsed, job_id=job_id,
-                        run_id=current, runner_id=runner_id, created=created))
+                        run_id=current, runner_id=runner_id, created=created,
+                        unassigned=unassigned))
     return jobs

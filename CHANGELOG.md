@@ -1,5 +1,10 @@
 # Stepdelta releases
 
+## 0.2.1
+
+- Fix inflated job time for completed cancellations with no recorded runner or steps and a placeholder start equal to creation. Preserve their elapsed interval and display final cancellations separately.
+- Report the longest observed creation-to-start delay and include the per-attempt intervals in JSON. Keep scheduling delays out of execution alerts. See [the real comparison](examples/start-delays.md).
+
 ## 0.2.0
 
 - Compare two completed public run URLs with an explicit `--public` option. The existing local JSON workflow stays offline.

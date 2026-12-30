@@ -1,12 +1,12 @@
 # Stepdelta
 
-**Why did my GitHub Actions workflow slow down?** Compare two runs to find slower jobs and steps, separate elapsed time from parallel job time and avoid counting successful jobs twice after a partial rerun.
+**Why did my GitHub Actions workflow slow down?** Compare two runs to find slower jobs and steps, distinguish a long wait for a runner from slower execution and avoid counting successful jobs twice after a partial rerun.
 
 Use two public run URLs or two local JSON exports. Stepdelta requires Python 3.10 or newer and has no runtime dependencies.
 
 ## Compare two public runs
 
-[Download stepdelta.pyz](https://github.com/checkmate94758/stepdelta/releases/download/v0.2.0/stepdelta.pyz) or [check the release and checksums](https://github.com/checkmate94758/stepdelta/releases/tag/v0.2.0). No installation or login is needed. On Windows, use `py` in place of `python3`.
+[Download stepdelta.pyz](https://github.com/checkmate94758/stepdelta/releases/download/v0.2.1/stepdelta.pyz) or [check the release and checksums](https://github.com/checkmate94758/stepdelta/releases/tag/v0.2.1). No installation or login is needed. On Windows, use `py` in place of `python3`.
 
 Copy two **run overview** links for the same workflow in the same public repository. Put the baseline first. This example compares an [earlier test run](https://github.com/checkmate94758/stepdelta/actions/runs/52750816415) with the [next run](https://github.com/checkmate94758/stepdelta/actions/runs/52751061054) while both are available.
 
@@ -20,13 +20,19 @@ Only `--public` contacts GitHub. It sends the two public repository and run iden
 
 Public comparisons require at least four requests. [GitHub’s anonymous limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) apply across a shared IP address. The client limits each run to 2,500 job records, each response to 8 MiB and both runs to 32 MiB combined. For rate limits, expired runs or private projects, use existing local exports.
 
+## Was the job slow or waiting to start?
+
+In [two real CI runs](examples/start-delays.md), a macOS job first took 302 seconds to start and 15 seconds to run. The next one was cancelled after 901 seconds with no runner or steps recorded. Stepdelta keeps that interval in the elapsed span and shows **92 seconds** of job time for the four other jobs. Adding up every timestamp pair would give 993 seconds.
+
+Use `--public` or the REST export below for start delays. The report shows the longest observed creation-to-start gap for each run. Scheduling, approvals and other workflow rules can contribute. These gaps do not trigger `--check`.
+
 ## Compare two local files offline
 
 ```sh
 python3 stepdelta.pyz before.json after.json
 ```
 
-Without `--public`, Stepdelta reads local exports and makes no network calls. For a quick synthetic example, download [before.json](https://raw.githubusercontent.com/checkmate94758/stepdelta/v0.2.0/examples/before.json) and [after.json](https://raw.githubusercontent.com/checkmate94758/stepdelta/v0.2.0/examples/after.json) or follow the source instructions below.
+Without `--public`, Stepdelta reads local exports and makes no network calls. For a quick synthetic example, download [before.json](https://raw.githubusercontent.com/checkmate94758/stepdelta/v0.2.1/examples/before.json) and [after.json](https://raw.githubusercontent.com/checkmate94758/stepdelta/v0.2.1/examples/after.json) or follow the source instructions below.
 
 ## Try the offline example from source
 
@@ -72,7 +78,7 @@ gh run view "$after" -R "$repo" --json jobs > exports/head.json
 python3 -m stepdelta exports/base.json exports/head.json
 ```
 
-For **rerun accounting**, export all attempts instead. A regular CLI export may omit attempt numbers or earlier attempts. The [workflow jobs endpoint](https://docs.github.com/en/rest/actions/workflow-jobs#list-jobs-for-a-workflow-run) supports `filter=all`. Use [pagination](https://cli.github.com/manual/gh_api) even for small workflows.
+For **rerun accounting and start delays**, export all attempts instead. A regular CLI export may omit attempt numbers, earlier attempts, job creation times and runner IDs. The [workflow jobs endpoint](https://docs.github.com/en/rest/actions/workflow-jobs#list-jobs-for-a-workflow-run) supports `filter=all`. Use [pagination](https://cli.github.com/manual/gh_api) even for small workflows.
 
 ```sh
 gh api --paginate --slurp "repos/$repo/actions/runs/$before/jobs?filter=all&per_page=100" > exports/base.json
@@ -103,8 +109,9 @@ Only unambiguous matches with two successful results, available times, a positiv
 
 ## Reading the numbers
 
-- **Elapsed span** runs from the first timed job start to the last timed job finish, including gaps. Initial queue time is outside this window.
-- **Summed job time** counts concurrent jobs separately and includes earlier attempts present in the export. Neither metric calculates billing or a dependency critical path.
+- **Elapsed span** runs from the earliest recorded job start to the last recorded finish among timed jobs and unassigned cancellations. It includes gaps. It excludes any time before the earliest such start.
+- **Summed job time** counts concurrent jobs separately and includes earlier attempts present in the export. The two metrics do not calculate billing or a dependency critical path.
+- **Cancellations** are counted separately from final failures. A completed cancellation with runner ID zero, no runner name, an explicitly empty step list, identical creation and start times and a known finish has no recorded execution. Stepdelta excludes its duration from summed job time and job comparisons. If the evidence is incomplete it preserves the reported times. [Details and JSON fields](examples/start-delays.md#what-the-data-can-show).
 - **Job and step rows** compare the last observed execution for each job name. Keep matrix values in names. A rename appears as an addition and a removal. Repeated names are shown in input order, marked uncertain and excluded from alerts. This also applies to steps under a repeated job name. If duplicate names still prevent matching across attempts, the tool stops.
 - **Reruns** count extra non-skipped attempts of same-name jobs after excluding carried-over records. Without attempt numbers, with gaps or with uncertain timing evidence, the count is unknown. The failed count covers final job failures, timeouts and startup failures. Check earlier attempts for failures hidden by a successful retry.
 - **Missing times** stay unknown. Timed totals exclude skipped and untimed jobs. Check warnings before comparing partial runs. For dependable results use finished runs with the same matrix and similar runner conditions.

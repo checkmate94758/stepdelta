@@ -3,6 +3,8 @@
 import math
 from html import escape
 
+from .report import interval_notes
+
 _STYLE = """
 :root{color-scheme:light;--ink:#132f3b;--soft:#496170;--line:#d7e2e5;
  --old:#718697;--new:#00766f;--bad:#a43b1e;--good:#006b55}
@@ -40,6 +42,8 @@ thead th{color:var(--soft);font-size:13px;font-weight:600}
 tbody th{font-weight:600}
 tbody tr:hover{background:#edf5f6}
 .overview{margin-top:8px}
+.intervals{margin-top:14px;overflow-wrap:anywhere}
+.intervals li{margin:3px 0}
 .times{table-layout:fixed;background:white;border-top:2px solid var(--ink);margin-top:10px}
 .times thead th:first-child{width:39%}
 .times th,.times td{overflow-wrap:anywhere}
@@ -122,7 +126,7 @@ def _metric(title: str, before: float | None, after: float | None) -> str:
 
 
 def _counts(title: str, run: dict) -> str:
-    values = [run[key] for key in ("jobs", "timed", "failed", "reruns")]
+    values = [run.get(key, 0) for key in ("jobs", "timed", "failed", "cancelled", "reruns")]
     cells = "".join(f"<td>{int(v) if v is not None else '—'}</td>" for v in values)
     return f'<tr><th scope="row">{title}</th>{cells}</tr>'
 
@@ -141,7 +145,8 @@ def _time_cell(seconds: float | None, maximum: float, tone: str) -> str:
 def _result(value: str | None) -> str:
     if value is None:
         return "—"
-    tone = "failed" if value in {"failure", "timed_out", "action_required", "startup_failure"} else ""
+    tone = "failed" if value in {"failure", "timed_out", "action_required", "startup_failure",
+                                 "cancelled"} else ""
     return f'<span class="{tone}">{_text(value.replace("_", " "))}</span>'
 
 
@@ -189,6 +194,9 @@ def render_html(report: dict) -> str:
     links = "".join(f'<a href="#{k}s">{k.title()}s</a>' for k, rows in groups.items() if rows)
     details = "".join(_section(k, rows) for k, rows in groups.items() if rows)
     notes = ""
+    intervals = "".join(f"<li>{_text(note)}</li>" for note in interval_notes(report))
+    if intervals:
+        intervals = f'<ul class="intervals">{intervals}</ul>'
     warnings = list(report["warnings"])
     for label in ("baseline", "current"):
         for job in report[label].get("earlier_attempts", ()):
@@ -219,11 +227,12 @@ def render_html(report: dict) -> str:
 </dl>
 <table class="overview" aria-label="Run totals">
 <thead><tr><th scope="col">Run</th><th scope="col">Jobs</th><th scope="col">Timed</th>
-<th scope="col">Failed</th><th scope="col">Reruns</th></tr></thead>
+<th scope="col">Failed</th><th scope="col">Cancelled</th><th scope="col">Reruns</th></tr></thead>
 <tbody>{_counts("Baseline", before)}{_counts("Current", after)}</tbody></table>
+{intervals}
 {notes}
 <section aria-label="Reading this comparison" class="muted">
-<p>Elapsed span runs from the first job start to the last finish. Summed job time counts overlapping jobs separately.</p>
+<p>Elapsed span runs from the first recorded job start to the last finish. Summed job time counts overlapping jobs separately.</p>
 <p>Largest absolute changes appear first. Bars share a scale within each table. A dash means unavailable.</p>
 <p>{criteria}</p>
 </section>

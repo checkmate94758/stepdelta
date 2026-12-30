@@ -49,6 +49,26 @@ def _separate_copies(group: list[Job]):
     return kept, carried, uncertain or any(len(a) > 1 for a in intervals.values())
 
 
+def _start_intervals(executions: list[Job]):
+    """Describe observable intervals without assuming a queueing cause."""
+    delays: list[dict] = []
+    unassigned: list[dict] = []
+    for job in executions:
+        if job.created is None or job.end is None or job.start is None:
+            continue
+        if job.unassigned:
+            target, end = unassigned, job.end
+        elif job.runner_id and job.created <= job.start and job.seconds is not None:
+            target, end = delays, job.start
+        else:
+            continue
+        target.append({"name": job.name, "attempt": job.attempt,
+                       "seconds": (end - job.created).total_seconds()})
+    for group in (delays, unassigned):
+        group.sort(key=lambda item: (-item["seconds"], item["name"], item["attempt"] or 0))
+    return delays, unassigned
+
+
 def _summarize(jobs: list[Job], label: str, warnings: list[str]):
     if not jobs:
         raise ValueError(f"{label} has no jobs")
@@ -91,6 +111,11 @@ def _summarize(jobs: list[Job], label: str, warnings: list[str]):
                 warnings.append(f"{label} has repeated job names. These jobs and their "
                                 "steps are shown by occurrence and cannot trigger alerts.")
     timed = [j for j in executions if j.seconds is not None]
+    delays, unassigned = _start_intervals(executions)
+    if unassigned:
+        noun = "cancellation" if len(unassigned) == 1 else "cancellations"
+        warnings.append(f"{label} had {len(unassigned)} {noun} with no recorded runner or "
+                        "steps. These intervals count toward elapsed span only.")
     carried_seconds = fsum(j.seconds for j in carried)
     if carried:
         noun = "record" if len(carried) == 1 else "records"
@@ -100,7 +125,8 @@ def _summarize(jobs: list[Job], label: str, warnings: list[str]):
         warnings.append(f"{label} has possible carry-overs without enough evidence to "
                         "exclude them. Job time may count work twice. Affected rows "
                         "cannot trigger alerts and the rerun count is unknown.")
-    if any(j.seconds is None and j.conclusion != "skipped" for j in executions):
+    if any(j.seconds is None and not j.unassigned and j.conclusion != "skipped"
+           for j in executions):
         warnings.append(f"{label} has missing times. Totals cover timed jobs only.")
     if not known:
         warnings.append(f"{label} lacks some attempt numbers. Rerun count unavailable.")
@@ -112,11 +138,12 @@ def _summarize(jobs: list[Job], label: str, warnings: list[str]):
     if any(len({s.name for s in j.steps}) < len(j.steps) for j in latest):
         warnings.append(f"{label} has repeated step names. These steps are shown by "
                         "occurrence and cannot trigger alerts.")
-    if any(not j.steps and j.conclusion != "skipped" for j in latest):
+    if any(not j.steps and not j.unassigned and j.conclusion != "skipped" for j in latest):
         warnings.append(f"{label} has jobs without step details.")
     span = None
-    if timed:
-        span = (max(j.end for j in timed) - min(j.start for j in timed)).total_seconds()
+    observed = [j for j in executions if j.seconds is not None or j.unassigned]
+    if observed:
+        span = (max(j.end for j in observed) - min(j.start for j in observed)).total_seconds()
     return _indexed(latest), uncertain, {
         "records": len(jobs),
         "jobs": len(executions),
@@ -125,8 +152,11 @@ def _summarize(jobs: list[Job], label: str, warnings: list[str]):
         "timed": len(timed),
         "span": span,
         "job_seconds": fsum(j.seconds for j in timed) if timed else None,
+        "start_delays": delays,
+        "unassigned_cancellations": unassigned,
         "reruns": reruns if known and not gaps and not uncertain else None,
         "earlier_attempts": prior,
+        "cancelled": sum(j.conclusion == "cancelled" for j in latest),
         "failed": sum(j.conclusion in {"failure", "timed_out", "startup_failure"}
                       for j in latest),
     }

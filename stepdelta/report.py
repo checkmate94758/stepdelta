@@ -33,9 +33,32 @@ def _seconds(value, delta=False):
 def _summary(side):
     reruns = "unknown" if side["reruns"] is None else side["reruns"]
     noun = "rerun" if reruns == 1 else "reruns"
+    cancelled = f' | {side["cancelled"]} cancelled' if side.get("cancelled") else ""
     return (f'{_seconds(side["span"])} span | {_seconds(side["job_seconds"])} job time | '
             f'{side["timed"]}/{side["jobs"]} timed | {reruns} {noun} | '
-            f'{side["failed"]} failed jobs')
+            f'{side["failed"]} failed jobs{cancelled}')
+
+
+def interval_notes(report: dict) -> list[str]:
+    """Show the longest observed gaps. Escape names in each output renderer."""
+    notes = []
+    for key in ("baseline", "current"):
+        for field, description in (
+            ("start_delays", "from creation to start"),
+            ("unassigned_cancellations", "to cancellation without a recorded runner"),
+        ):
+            intervals = report[key].get(field)
+            if not intervals:
+                continue
+            item = intervals[0]
+            rank = f" (longest of {len(intervals)})" if len(intervals) > 1 else ""
+            attempt = f' · attempt {item["attempt"]}' if item["attempt"] is not None else ""
+            notes.append(f'{key.title()} · {_seconds(item["seconds"])} {description}{rank}'
+                         f' · {item["name"]}{attempt}')
+    if any(report[key].get("start_delays") for key in ("baseline", "current")):
+        notes.append("Start delays may include scheduling or approvals. "
+                     "They never trigger slowdown alerts.")
+    return notes
 
 
 def _cells(row):
@@ -63,10 +86,13 @@ def render_table(report, *, markdown=False):
         lines.append(f"{bullet}{key.title():8}  {_summary(report[key])}")
     lines.append(f'{bullet}Slowdowns require {limits["seconds"]:g}s and '
                  f'{limits["percent"]:g}% on unambiguous successful pairs')
+    for note in interval_notes(report):
+        lines.append(bullet + (_cell(note) if markdown else _clean(note)))
     for label in ("baseline", "current"):
         for job in report[label]["earlier_attempts"]:
+            elapsed = f'used {_seconds(job["seconds"])}' if job["seconds"] is not None else "untimed"
             note = (f'{label.title()} · {job["name"]} · earlier attempt {job["attempt"]} '
-                    f'used {_seconds(job["seconds"])} ({job["result"]} → {job["final_result"]})')
+                    f'{elapsed} ({job["result"]} → {job["final_result"]})')
             lines.append(bullet + (_cell(note) if markdown else _clean(note)))
     for kind in ("job", "step"):
         rows = [r for r in report["rows"] if r["kind"] == kind]

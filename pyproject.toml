@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "stepdelta"
-version = "0.2.0"
+version = "0.2.1"
 description = "Compare GitHub Actions job and step timings from offline exports or two public run URLs."
 requires-python = ">=3.10"
 readme = "README.md"
